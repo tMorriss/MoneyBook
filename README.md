@@ -40,76 +40,55 @@ journalctl --user -u moneybook-gunicorn.service
 journalctl --user -u moneybook-nginx.service
 ```
 
+## 開発環境
+
+uv をインストールして、リポジトリのルートで実行します。uv は Python 3.15 の仮想環境を使い、`uv.lock` に従って依存関係を同期します。Linux で mysqlclient をビルドする場合は、C コンパイラ、MySQL クライアントの開発ヘッダー、`pkg-config` が必要です。
+
+```bash
+uv sync --locked
+uv run --locked python manage.py migrate
+uv run --locked python manage.py runserver
+```
+
 ## lint 確認
 
-```
-$ tox -e lint
+```bash
+uv run --locked --only-group lint flake8 . --count --show-source --statistics
+uv run --locked --only-group lint python check_filenames.py
 ```
 
 ## 単体テスト
 
 [![codecov](https://codecov.io/gh/tMorriss/MoneyBook/branch/master/graph/badge.svg?token=E522OPRLRM)](https://codecov.io/gh/tMorriss/MoneyBook)
 
-```
-$ tox -e unittest
+```bash
+uv run --locked --group test coverage run manage.py test moneybook.tests --settings config.settings.test
+uv run --locked --group test coverage report -m
+uv run --locked --group test coverage xml
 ```
 
 ## e2e テスト
 
-e2e テストは PostgreSQL を使用します。テストを実行する前に、以下のコマンドで PostgreSQL コンテナを起動してください。
+PostgreSQL を起動し、Playwright 用の Chromium をインストールしてください。Linux でブラウザ用のシステムライブラリも必要な場合は、`playwright install` に `--with-deps` を追加します。
 
-```
-$ docker run --rm -d -p 5432:5432 -e POSTGRES_DB=moneybook_e2e -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres --name moneybook-postgres-e2e postgres:15
-```
-
-e2e テストはデフォルトでヘッドレスモードで実行されます。
-
-```
-# 全てのe2eテストを実行
-$ tox -e e2e
-
-## ブラウザを表示して実行
-# mac
-$ HEADLESS=0 tox -e e2e
-# windows
-$ $env:HEADLESS="0"; tox -e e2e
-
-## 特定のテストモジュールを実行（例：indexモジュールのみ）
-# mac
-$ HEADLESS=0 TEST_MODULE=moneybook.e2e.index tox -e e2e
-
-# windows
-$ $env:HEADLESS="0"; $env:TEST_MODULE="moneybook.e2e.index"; tox -e e2e
+```bash
+docker run --rm -d -p 5432:5432 -e POSTGRES_DB=moneybook_e2e -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres --name moneybook-postgres-e2e postgres:15
+uv run --locked --group e2e playwright install chromium
+uv run --locked --group e2e python manage.py test moneybook.e2e --settings config.settings.e2e
 ```
 
-### 他
+特定のモジュールをブラウザ表示モードで実行する例です。`-v 2` を追加すると詳細ログを表示します。
 
+```bash
+HEADLESS=0 uv run --locked --group e2e python manage.py test moneybook.e2e.index --settings config.settings.e2e -v 2
 ```
-## デバッグログ
-# mac
-$ EXTRA_OPTIONS="-v 2"
 
-# windows
-$env:EXTRA_OPTIONS="-v 2"
+```powershell
+$env:HEADLESS="0"
+uv run --locked --group e2e python manage.py test moneybook.e2e.index --settings config.settings.e2e -v 2
 ```
 
 ## メモ
-
-### venv
-
-```
-## windows
-# 作成
-python -m venv .venv
-
-# activate
-Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
-.\.venv\Scripts\activate
-
-# deactivate
-deactivate
-
-```
 
 ### git worktree
 

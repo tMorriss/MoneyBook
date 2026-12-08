@@ -1,26 +1,23 @@
 # よく使うコマンド（Windows想定）
 ## 環境構築
-- `python -m venv .venv`
-- `Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process`
-- `.\.venv\Scripts\activate`
-- `pip install -r requirements/requirements.txt`
-- `pip install -r requirements/requirements_test.txt`
-- `pip install -r requirements/requirements_lint.txt`
-- `pip install -r requirements/requirements_dev.txt`
+- `uv sync --locked`
 
 ## 実行
-- `python manage.py migrate`
-- `python manage.py runserver`
+- `uv run --locked python manage.py migrate`
+- `uv run --locked python manage.py runserver`
 
 ## 品質チェック
-- `tox -e lint`
-- `tox -e unittest`
-- `tox -e e2e`
-- `tox`
+- `uv run --locked --only-group lint flake8 . --count --show-source --statistics`
+- `uv run --locked --only-group lint python check_filenames.py`
+- `uv run --locked --group test coverage run manage.py test moneybook.tests --settings config.settings.test`
+- `uv run --locked --group test coverage report -m`
+- `uv run --locked --group test coverage xml`
+- `uv run --locked --group e2e playwright install chromium`
+- `uv run --locked --group e2e python manage.py test moneybook.e2e --settings config.settings.e2e`
 
 ## e2e補助
-- `$env:TEST_MODULE="moneybook.e2e.index"; tox -e e2e`
-- `$env:HEADLESS="0"; tox -e e2e`
+- `uv run --locked --group e2e python manage.py test moneybook.e2e.index --settings config.settings.e2e`
+- `$env:HEADLESS="0"` を設定するとブラウザを表示
 
 ## Git/シェル基本（PowerShell）
 - `Get-ChildItem` / `Set-Location` / `Select-String`
