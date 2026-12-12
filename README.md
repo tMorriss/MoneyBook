@@ -50,11 +50,12 @@ uv run --locked python manage.py migrate
 uv run --locked python manage.py runserver
 ```
 
+ローカルと GitHub Actions は同じ tox コマンドを使います。`tox.ini` に実行手順をまとめ、各環境の依存関係は tox-uv が `uv.lock` から同期します。
+
 ## lint 確認
 
 ```bash
-uv run --locked --only-group lint flake8 . --count --show-source --statistics
-uv run --locked --only-group lint python check_filenames.py
+uv run --locked --only-group tox tox -e lint
 ```
 
 ## 単体テスト
@@ -62,30 +63,28 @@ uv run --locked --only-group lint python check_filenames.py
 [![codecov](https://codecov.io/gh/tMorriss/MoneyBook/branch/master/graph/badge.svg?token=E522OPRLRM)](https://codecov.io/gh/tMorriss/MoneyBook)
 
 ```bash
-uv run --locked --group test coverage run manage.py test moneybook.tests --settings config.settings.test
-uv run --locked --group test coverage report -m
-uv run --locked --group test coverage xml
+uv run --locked --only-group tox tox -e unittest
 ```
 
 ## e2e テスト
 
-PostgreSQL を起動し、Playwright 用の Chromium をインストールしてください。Linux でブラウザ用のシステムライブラリも必要な場合は、`playwright install` に `--with-deps` を追加します。
+PostgreSQL を起動してから実行してください。tox が Playwright 用の Chromium をインストールします。Linux でブラウザ用のシステムライブラリも必要な場合は、実行時に `PLAYWRIGHT_INSTALL_ARGS=--with-deps` を指定します。CI ではこの設定を有効にしています。
 
 ```bash
 docker run --rm -d -p 5432:5432 -e POSTGRES_DB=moneybook_e2e -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres --name moneybook-postgres-e2e postgres:15
-uv run --locked --group e2e playwright install chromium
-uv run --locked --group e2e python manage.py test moneybook.e2e --settings config.settings.e2e
+uv run --locked --only-group tox tox -e e2e
 ```
 
 特定のモジュールをブラウザ表示モードで実行する例です。`-v 2` を追加すると詳細ログを表示します。
 
 ```bash
-HEADLESS=0 uv run --locked --group e2e python manage.py test moneybook.e2e.index --settings config.settings.e2e -v 2
+HEADLESS=0 TEST_MODULE=moneybook.e2e.index uv run --locked --only-group tox tox -e e2e -- -v 2
 ```
 
 ```powershell
 $env:HEADLESS="0"
-uv run --locked --group e2e python manage.py test moneybook.e2e.index --settings config.settings.e2e -v 2
+$env:TEST_MODULE="moneybook.e2e.index"
+uv run --locked --only-group tox tox -e e2e -- -v 2
 ```
 
 ## メモ

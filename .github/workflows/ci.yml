@@ -14,9 +14,7 @@ jobs:
           python-version: "3.15"
           enable-cache: true
       - name: Lint
-        run: |
-          uv run --locked --only-group lint flake8 . --count --show-source --statistics
-          uv run --locked --only-group lint python check_filenames.py
+        run: uv run --locked --only-group tox tox -e lint
   check-init-py:
     name: check __init__.py
     runs-on: ubuntu-latest
@@ -56,10 +54,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential default-libmysqlclient-dev pkg-config
       - name: Run unit tests
-        run: |
-          uv run --locked --group test coverage run manage.py test moneybook.tests --settings config.settings.test
-          uv run --locked --group test coverage report -m
-          uv run --locked --group test coverage xml
+        run: uv run --locked --only-group tox tox -e unittest
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
@@ -99,6 +94,7 @@ jobs:
           --health-retries 5
     env:
       TEST_MODULE: moneybook.e2e.${{ matrix.test-module }}
+      PLAYWRIGHT_INSTALL_ARGS: --with-deps
       DB_NAME: moneybook_e2e
       DB_USER: postgres
       DB_PASS: postgres
@@ -115,10 +111,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential default-libmysqlclient-dev pkg-config
-      - name: Install Chromium
-        run: uv run --locked --group e2e playwright install --with-deps chromium
       - name: Run e2e tests
-        run: uv run --locked --group e2e python manage.py test "$TEST_MODULE" --settings config.settings.e2e
+        run: uv run --locked --only-group tox tox -e e2e
       - name: Upload e2e artifacts
         uses: actions/upload-artifact@v7
         if: failure()

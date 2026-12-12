@@ -8,6 +8,7 @@
 .gemini/
 .agent/
 .flake8
+tox.ini
 
 # Documentation
 *.md
@@ -33,5 +34,6 @@ __pycache__/
 
 # Virtual Environments
 .venv/
+.tox/
 venv/
 ENV/

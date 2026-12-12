@@ -54,7 +54,8 @@
 
 ### 開発・テスト
 
-- **uv**: Pythonの依存関係管理と開発コマンドの実行
+- **uv**: Pythonの依存関係管理
+- **tox / tox-uv**: lint・単体テスト・E2Eの実行とロック済み環境の同期
 - **Playwright**: e2eテスト（ブラウザ自動化）
 - **Coverage.py**: コードカバレッジ測定
 - **Flake8**: コード品質チェック（リンター）
@@ -110,6 +111,7 @@ MoneyBook/
 │   └── nginx.conf             # Nginx設定ファイル
 ├── pyproject.toml               # Pythonの依存関係・カバレッジ設定
 ├── uv.lock                      # Pythonの依存関係のロックファイル
+├── tox.ini                      # lintとテストの実行手順
 ├── docs/                        # ドキュメント
 │   ├── features/               # 機能ごとの仕様・説明
 │   └── plans/                  # 計画書
@@ -199,19 +201,20 @@ uv run --locked python manage.py migrate
 uv run --locked python manage.py runserver
 ```
 
-本番依存関係は `pyproject.toml` の `project.dependencies` に定義します。開発ツールは `lint`、`test`、`e2e` の依存グループに分けています。依存関係を変更したら `uv lock` で `uv.lock` を更新してください。
+本番依存関係は `pyproject.toml` の `project.dependencies` に定義します。開発ツールは `tox`、`lint`、`test`、`e2e` の依存グループに分けています。依存関係を変更したら `uv lock` で `uv.lock` を更新してください。
 
 ---
 
 ## テスト実行
+
+ローカルとCIで同じtoxコマンドを使用します。tox-uvが各環境を `uv.lock` から同期します。
 
 ### リント確認
 
 プロジェクトでは `flake8` を使用してコード品質をチェックしています。
 
 ```bash
-uv run --locked --only-group lint flake8 . --count --show-source --statistics
-uv run --locked --only-group lint python check_filenames.py
+uv run --locked --only-group tox tox -e lint
 ```
 
 JSはlintが導入できていないが、各行末尾の不要なスペースは削除してください。
@@ -234,9 +237,7 @@ JSはlintが導入できていないが、各行末尾の不要なスペース�
 `moneybook.tests` パッケージ内のテストを実行します。カバレッジ測定も合わせて行うことを推奨します。
 
 ```bash
-uv run --locked --group test coverage run manage.py test moneybook.tests --settings config.settings.test
-uv run --locked --group test coverage report -m
-uv run --locked --group test coverage xml
+uv run --locked --only-group tox tox -e unittest
 ```
 
 テストコードは機能ごとに以下のディレクトリに配置してください：
@@ -260,14 +261,11 @@ Playwrightを使用したブラウザ自動化テストです。`moneybook.e2e` 
 #### 実行例
 
 ```bash
-# 初回に Chromium をインストール
-uv run --locked --group e2e playwright install chromium
-
 # 全件実行
-uv run --locked --group e2e python manage.py test moneybook.e2e --settings config.settings.e2e
+uv run --locked --only-group tox tox -e e2e
 
 # ブラウザ表示モードで特定のテストを実行
-HEADLESS=0 uv run --locked --group e2e python manage.py test moneybook.e2e.index.Index.test_index --settings config.settings.e2e
+HEADLESS=0 TEST_MODULE=moneybook.e2e.index.Index.test_index uv run --locked --only-group tox tox -e e2e -- -v 2
 ```
 
 #### Playwrightテストの実装指針と注意点
