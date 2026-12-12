@@ -40,76 +40,54 @@ journalctl --user -u moneybook-gunicorn.service
 journalctl --user -u moneybook-nginx.service
 ```
 
+## 開発環境
+
+uv をインストールして、リポジトリのルートで実行します。uv は Python 3.15 の仮想環境を使い、`uv.lock` に従って依存関係を同期します。Linux で mysqlclient をビルドする場合は、C コンパイラ、MySQL クライアントの開発ヘッダー、`pkg-config` が必要です。
+
+```bash
+uv sync --locked
+uv run --locked python manage.py migrate
+uv run --locked python manage.py runserver
+```
+
+ローカルと GitHub Actions は同じ tox コマンドを使います。`tox.ini` に実行手順をまとめ、各環境の依存関係は tox-uv が `uv.lock` から同期します。
+
 ## lint 確認
 
-```
-$ tox -e lint
+```bash
+uv run --locked --only-group tox tox -e lint
 ```
 
 ## 単体テスト
 
 [![codecov](https://codecov.io/gh/tMorriss/MoneyBook/branch/master/graph/badge.svg?token=E522OPRLRM)](https://codecov.io/gh/tMorriss/MoneyBook)
 
-```
-$ tox -e unittest
+```bash
+uv run --locked --only-group tox tox -e unittest
 ```
 
 ## e2e テスト
 
-e2e テストは PostgreSQL を使用します。テストを実行する前に、以下のコマンドで PostgreSQL コンテナを起動してください。
+PostgreSQL を起動してから実行してください。tox が Playwright 用の Chromium をインストールします。Linux でブラウザ用のシステムライブラリも必要な場合は、実行時に `PLAYWRIGHT_INSTALL_ARGS=--with-deps` を指定します。CI ではこの設定を有効にしています。
 
-```
-$ docker run --rm -d -p 5432:5432 -e POSTGRES_DB=moneybook_e2e -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres --name moneybook-postgres-e2e postgres:15
-```
-
-e2e テストはデフォルトでヘッドレスモードで実行されます。
-
-```
-# 全てのe2eテストを実行
-$ tox -e e2e
-
-## ブラウザを表示して実行
-# mac
-$ HEADLESS=0 tox -e e2e
-# windows
-$ $env:HEADLESS="0"; tox -e e2e
-
-## 特定のテストモジュールを実行（例：indexモジュールのみ）
-# mac
-$ HEADLESS=0 TEST_MODULE=moneybook.e2e.index tox -e e2e
-
-# windows
-$ $env:HEADLESS="0"; $env:TEST_MODULE="moneybook.e2e.index"; tox -e e2e
+```bash
+docker run --rm -d -p 5432:5432 -e POSTGRES_DB=moneybook_e2e -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres --name moneybook-postgres-e2e postgres:15
+uv run --locked --only-group tox tox -e e2e
 ```
 
-### 他
+特定のモジュールをブラウザ表示モードで実行する例です。`-v 2` を追加すると詳細ログを表示します。
 
+```bash
+HEADLESS=0 TEST_MODULE=moneybook.e2e.index uv run --locked --only-group tox tox -e e2e -- -v 2
 ```
-## デバッグログ
-# mac
-$ EXTRA_OPTIONS="-v 2"
 
-# windows
-$env:EXTRA_OPTIONS="-v 2"
+```powershell
+$env:HEADLESS="0"
+$env:TEST_MODULE="moneybook.e2e.index"
+uv run --locked --only-group tox tox -e e2e -- -v 2
 ```
 
 ## メモ
-
-### venv
-
-```
-## windows
-# 作成
-python -m venv .venv
-
-# activate
-Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
-.\.venv\Scripts\activate
-
-# deactivate
-deactivate
-
-```
 
 ### git worktree
 
