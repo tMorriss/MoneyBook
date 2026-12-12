@@ -54,6 +54,8 @@
 
 ### 開発・テスト
 
+- **uv**: Pythonの依存関係管理
+- **tox / tox-uv**: lint・単体テスト・E2Eの実行とロック済み環境の同期
 - **Playwright**: e2eテスト（ブラウザ自動化）
 - **Coverage.py**: コードカバレッジ測定
 - **Flake8**: コード品質チェック（リンター）
@@ -107,12 +109,9 @@ MoneyBook/
 │   └── jenkins.sh             # CI/CDスクリプト
 ├── nginx/                       # Nginx設定
 │   └── nginx.conf             # Nginx設定ファイル
-├── requirements/               # Pythonパッケージ依存関係
-│   ├── requirements.txt       # 本番環境の依存関係
-│   ├── requirements_test.txt  # テストツール
-│   ├── requirements_lint.txt  # コード品質チェック
-│   ├── requirements_e2e.txt   # e2eテスト（Playwright）
-│   └── requirements_dev.txt   # 開発ツール（tox等）
+├── pyproject.toml               # Pythonの依存関係・カバレッジ設定
+├── uv.lock                      # Pythonの依存関係のロックファイル
+├── tox.ini                      # lintとテストの実行手順
 ├── docs/                        # ドキュメント
 │   ├── features/               # 機能ごとの仕様・説明
 │   └── plans/                  # 計画書
@@ -123,7 +122,6 @@ MoneyBook/
 ├── .dockerignore               # Dockerビルド除外設定
 ├── .flake8                     # Flake8リンター設定
 ├── .gitignore                  # Git除外設定
-├── tox.ini                     # Tox設定（lint、テスト実行）
 ├── check_e2e_matrix.sh         # e2e Matrix検証スクリプト（CI用）
 ├── check_filenames.py          # ファイル名命名規則検証スクリプト（CI用）
 ├── check_init_py.sh            # __init__.py記載漏れ検証スクリプト（CI用）
@@ -198,62 +196,26 @@ MoneyBookの中核となるデータモデル：
 ### 環境セットアップ
 
 ```bash
-# 仮想環境の作成（Windows）
-python -m venv .venv
-
-# アクティベート（Windows）
-Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
-.\.venv\Scripts\activate
-
-# 依存関係のインストール
-pip install -r requirements/requirements.txt
-pip install -r requirements/requirements_test.txt
-pip install -r requirements/requirements_lint.txt
-pip install -r requirements/requirements_e2e.txt
-pip install -r requirements/requirements_dev.txt
-
-# データベースマイグレーション
-python manage.py migrate
-
-# 開発サーバー起動
-python manage.py runserver
+uv sync --locked
+uv run --locked python manage.py migrate
+uv run --locked python manage.py runserver
 ```
 
-### 依存関係
-
-| ファイル                             | 用途                                |
-| ------------------------------------ | ----------------------------------- |
-| `requirements/requirements.txt`      | 本番環境の依存関係                  |
-| `requirements/requirements_test.txt` | テストツール                        |
-| `requirements/requirements_e2e.txt`  | e2eテスト（Selenium、ChromeDriver） |
-| `requirements/requirements_lint.txt` | コード品質チェック                  |
-| `requirements/requirements_dev.txt`  | 開発ツール（tox等）                 |
+本番依存関係は `pyproject.toml` の `project.dependencies` に定義します。開発ツールは `tox`、`lint`、`test`、`e2e` の依存グループに分けています。依存関係を変更したら `uv lock` で `uv.lock` を更新してください。
 
 ---
 
 ## テスト実行
 
-### 推奨: toxを使用した実行
-
-toxを使用することで、環境を分離して一貫性のあるテストが可能です。
-
-```bash
-# リント確認
-tox -e lint
-
-# 単体テスト
-tox -e unittest
-
-# e2eテスト
-tox -e e2e
-
-# 全て実行
-tox
-```
+ローカルとCIで同じtoxコマンドを使用します。tox-uvが各環境を `uv.lock` から同期します。
 
 ### リント確認
 
 プロジェクトでは `flake8` を使用してコード品質をチェックしています。
+
+```bash
+uv run --locked --only-group tox tox -e lint
+```
 
 JSはlintが導入できていないが、各行末尾の不要なスペースは削除してください。
 
@@ -273,6 +235,10 @@ JSはlintが導入できていないが、各行末尾の不要なスペース�
 ### 単体テスト
 
 `moneybook.tests` パッケージ内のテストを実行します。カバレッジ測定も合わせて行うことを推奨します。
+
+```bash
+uv run --locked --only-group tox tox -e unittest
+```
 
 テストコードは機能ごとに以下のディレクトリに配置してください：
 
@@ -295,11 +261,11 @@ Playwrightを使用したブラウザ自動化テストです。`moneybook.e2e` 
 #### 実行例
 
 ```bash
-# 特定のテストモジュールを実行（例：indexモジュールのみ）
-TEST_MODULE=moneybook.e2e.index.Index.test_index tox -e e2e
+# 全件実行
+uv run --locked --only-group tox tox -e e2e
 
-# ブラウザ表示モード
-HEADLESS=0 tox -e e2e
+# ブラウザ表示モードで特定のテストを実行
+HEADLESS=0 TEST_MODULE=moneybook.e2e.index.Index.test_index uv run --locked --only-group tox tox -e e2e -- -v 2
 ```
 
 #### Playwrightテストの実装指針と注意点
