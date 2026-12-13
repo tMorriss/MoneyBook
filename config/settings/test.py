@@ -1,4 +1,4 @@
-from .dev import *  # NOQA F403
+from .dev import *  # noqa: F403
 
 DATABASES = {
     'default': {

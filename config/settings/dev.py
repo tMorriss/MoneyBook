@@ -1,6 +1,6 @@
 import os
 
-from .common import *  # NOQA F403
+from .common import *  # noqa: F403
 from .common import BASE_DIR
 
 # Database

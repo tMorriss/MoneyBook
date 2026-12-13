@@ -106,7 +106,10 @@ class DataTestCase(BaseTestCase):
         data = Data.get_month_data(2000, 1)
         outgo_data = Data.get_outgo(data)
         # January 2000 has 11 outgo items (sorted by date, then by pk)
-        expects = ['コンビニ', 'その他1', '必需品1', '必需品2', 'スーパー', '計算外', '貯金', 'PayPayチャージ', '電気代', 'ガス代', '水道代']
+        expects = [
+            'コンビニ', 'その他1', '必需品1', '必需品2', 'スーパー', '計算外',
+            '貯金', 'PayPayチャージ', '電気代', 'ガス代', '水道代',
+        ]
         self._assert_list(outgo_data, expects)
 
     def test_get_pre_checked_data(self):
