@@ -7,7 +7,8 @@
 .vscode/
 .gemini/
 .agent/
-.flake8
+ruff.toml
+.ruff_cache/
 tox.ini
 
 # Documentation

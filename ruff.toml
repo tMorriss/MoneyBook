@@ -1,0 +1,26 @@
+target-version = "py315"
+line-length = 140
+include = ["*.py"]
+exclude = ["moneybook/migrations", "__init__.py", ".tox", ".venv"]
+force-exclude = true
+respect-gitignore = false
+src = []
+# リポジトリ直下の Python ファイルにも N999 を適用する。
+namespace-packages = ["."]
+
+[lint]
+# 空白や空行のチェックも有効にする。
+preview = true
+select = ["E", "F", "I001", "N", "Q000", "Q001", "Q002", "Q003", "W"]
+ignore = ["E722"]
+
+[lint.isort]
+# smarkets に合わせ、プロジェクト内の絶対インポートをサードパーティーと同じグループに置く。
+detect-same-package = false
+order-by-type = false
+relative-imports-order = "closest-to-furthest"
+
+[lint.flake8-quotes]
+inline-quotes = "single"
+multiline-quotes = "double"
+docstring-quotes = "double"

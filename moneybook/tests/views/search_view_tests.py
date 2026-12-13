@@ -243,7 +243,10 @@ class SearchViewTestCase(BaseTestCase):
         )
         self._search_common(response)
         show_data = response.context['show_data']
-        expects = ['給与', '必需品1', '銀行収入', '計算外', '貯金', 'PayPayチャージ', '電気代', 'ガス代', '水道代', '立替分2', '給与', '水道代']
+        expects = [
+            '給与', '必需品1', '銀行収入', '計算外', '貯金', 'PayPayチャージ',
+            '電気代', 'ガス代', '水道代', '立替分2', '給与', '水道代',
+        ]
         self._assert_list(show_data, expects)
         self.assertEqual(response.context['income_sum'], 56044)
         self.assertEqual(response.context['outgo_sum'], 3620)

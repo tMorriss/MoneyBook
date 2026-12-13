@@ -58,10 +58,7 @@
 - **tox / tox-uv**: lint・単体テスト・E2Eの実行とロック済み環境の同期
 - **Playwright**: e2eテスト（ブラウザ自動化）
 - **Coverage.py**: コードカバレッジ測定
-- **Flake8**: コード品質チェック（リンター）
-  - **flake8-quotes**: クオートスタイルチェック（シングルクオート強制）
-  - **flake8-import-order**: インポート順序チェック
-  - **pep8-naming**: 命名規則チェック
+- **Ruff**: コード品質、クオートスタイル、インポート順序、命名規則のチェック
 - **python-dateutil 4.0.0+**: 日付処理ユーティリティ
 
 ### DevOps
@@ -120,10 +117,9 @@ MoneyBook/
 ├── .vscode/                    # VSCode設定
 │   └── settings.json          # エディタ設定
 ├── .dockerignore               # Dockerビルド除外設定
-├── .flake8                     # Flake8リンター設定
+├── ruff.toml                   # Ruffリンター設定
 ├── .gitignore                  # Git除外設定
 ├── check_e2e_matrix.sh         # e2e Matrix検証スクリプト（CI用）
-├── check_filenames.py          # ファイル名命名規則検証スクリプト（CI用）
 ├── check_init_py.sh            # __init__.py記載漏れ検証スクリプト（CI用）
 ├── create_data_yaml.py         # データYAML生成スクリプト
 ├── create_other_yaml.py        # その他YAML生成スクリプト
@@ -211,7 +207,7 @@ uv run --locked python manage.py runserver
 
 ### リント確認
 
-プロジェクトでは `flake8` を使用してコード品質をチェックしています。
+プロジェクトでは Ruff でコード品質と Python ファイル名をチェックしています。
 
 ```bash
 uv run --locked --only-group tox tox -e lint
@@ -219,18 +215,18 @@ uv run --locked --only-group tox tox -e lint
 
 JSはlintが導入できていないが、各行末尾の不要なスペースは削除してください。
 
-#### 設定詳細 (`.flake8`)
+#### 設定詳細 (`ruff.toml`)
 
 **PEP 8準拠** - ただし、一部カスタマイズあり
 
-- **無視するルール**: `E722` (bare except), `W503` (line break before binary operator)
-- **最大行長**: 140文字
-- **除外**: マイグレーション、`__init__.py`
-- **インポート順序スタイル**: smarkets
-- **ファイル名**: すべてスネークケース（`snake_case.py`）で統一する。
+- **無視するルール**: `E722`（bare except）
+- **最大行長**: 表示幅140列
+- **除外**: `moneybook/migrations`、`__init__.py`、`.tox`、`.venv`
+- **インポート順序**: Ruff の isort ルールを使用。プロジェクト内の絶対インポートはサードパーティーと同じグループに置く。
+- **ファイル名**: Ruff の `N999` で、リポジトリ直下を含む Python ファイル名がスネークケース（`snake_case.py`）かつ有効なモジュール名であることを検査する。
 - **文字リテラル**:
   - **原則**: シングルクオート `'...'` を使用
-  - **docstring**: 常にダブルクオート `"""..."""` を使用
+  - **複数行文字列と docstring**: ダブルクオート `"""..."""` を使用
 
 ### 単体テスト
 
@@ -338,7 +334,7 @@ HEADLESS=0 TEST_MODULE=moneybook.e2e.index.Index.test_index uv run --locked --on
 
 - **ワークフロー**: `.github/workflows/ci.yml`
 - **ジョブ構成**:
-  - `lint`: コード品質チェック（flake8）
+  - `lint`: コード品質と Python ファイル名のチェック（Ruff）
   - `check-e2e-matrix`: e2e Matrix設定の整合性検証
   - `unittest`: カバレッジ付き単体テスト
   - `e2e`: matrix戦略によるe2eテスト並列実行（Playwright）
