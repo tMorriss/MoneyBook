@@ -27,20 +27,19 @@ export STATIC_VERSION=$BUILD_TAG
 echo "[INFO] Build tag: $BUILD_TAG"
 echo "[INFO] Static version: $STATIC_VERSION"
 
-# ベースイメージのpull
-echo "[INFO] Pulling base images..."
-podman pull python:3.15-slim
-podman pull nginx:alpine
-
 # イメージのビルド
 echo "[INFO] Building images..."
-podman build \
+podman build --pull=newer \
   --build-arg STATIC_VERSION=$STATIC_VERSION \
   -t moneybook_gunicorn:$BUILD_TAG \
   -f build/Dockerfile.gunicorn .
-podman build \
+
+# Nginx のベースを更新し、続くビルドではローカルの Gunicorn イメージを使う
+podman build --pull=newer --target nginx_base \
+  -f build/Dockerfile.nginx .
+podman build --pull=never \
   --build-arg STATIC_VERSION=$STATIC_VERSION \
-  --build-arg GUNICORN_IMAGE=moneybook_gunicorn:$BUILD_TAG \
+  --build-arg GUNICORN_IMAGE=localhost/moneybook_gunicorn:$BUILD_TAG \
   -t moneybook_nginx:$BUILD_TAG \
   -f build/Dockerfile.nginx .
 
