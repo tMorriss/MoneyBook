@@ -1,7 +1,6 @@
 from django.contrib import admin
 
-from .models import (BankBalance, Category, CheckedDate, CreditCheckedDate,
-                     Data, Direction, Method, SeveralCosts)
+from .models import BankBalance, Category, CheckedDate, CreditCheckedDate, Data, Direction, Method, SeveralCosts
 
 admin.site.register(Direction)
 admin.site.register(Method)
