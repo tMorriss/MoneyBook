@@ -2,7 +2,7 @@ import os
 
 from django.core.management.utils import get_random_secret_key
 
-from .common import *  # NOQA F403
+from .common import *  # noqa: F403
 
 DATABASES = {
     'default': {
