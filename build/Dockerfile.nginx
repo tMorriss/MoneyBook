@@ -1,14 +1,16 @@
 # Build arg for gunicorn image reference
 ARG GUNICORN_IMAGE
 
-# Stage 1: collect static files using gunicorn image (Python env + app code already set up)
+# Jenkins はこのステージを指定してベースイメージを更新する
+FROM nginx:stable-alpine AS nginx_base
+
+# Gunicorn イメージで静的ファイルを収集する
 FROM ${GUNICORN_IMAGE} AS collector
 
 # collectstatic はDBへの接続不要のため dev 設定を利用
 RUN python /MoneyBook/manage.py collectstatic --noinput --settings config.settings.dev
 
-# Stage 2: nginx
-FROM nginx:stable-alpine
+FROM nginx_base
 
 # Build arg for static version
 ARG STATIC_VERSION
