@@ -339,6 +339,7 @@ HEADLESS=0 TEST_MODULE=moneybook.e2e.index.Index.test_index uv run --locked --on
   - `unittest`: カバレッジ付き単体テスト
   - `e2e`: matrix戦略によるe2eテスト並列実行（Playwright）
 - `.github/workflows/update-uv-lock.yml` は毎週土曜 09:30（日本時間）に `uv lock --upgrade` を実行し、差分があれば `uv.lock` の更新PRを作成または更新します。手動実行も可能です。
+- 更新PRの新規作成時に `tMorriss` を担当者に設定します。
 - 更新PRの作成にはリポジトリの Actions 設定で **Allow GitHub Actions to create and approve pull requests** の有効化が必要です。更新PR上で **Approve workflows to run** を選ぶとCIを開始できます。
 
 ---
