@@ -32,4 +32,5 @@ jobs:
           add-paths: uv.lock
           commit-message: uv.lock を更新
           title: uv.lock を定期更新
+          assignees: tMorriss
           body: '`uv lock --upgrade` で、`pyproject.toml` の指定範囲内の依存関係を更新しました。'
