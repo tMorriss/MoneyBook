@@ -194,54 +194,43 @@ function updateSuccess() {
     showResultMsg("Success!", empty);
 }
 
+let expenseRoot;
+
 function drawChartContainer() {
-    am4core.ready(function () {
-        // テーマ
-        am4core.useTheme(am4themes_animated);
-        am4core.useTheme(am4themes_kelly);
+    expenseRoot?.dispose();
+    expenseRoot = null;
 
-        var chart = am4core.create("chart_container", am4charts.PieChart);
-
-        // データ収集
-        const chartData = $("#chart_data li");
-        chart.data = [];
-        dataSum = 0;
-        for (var i = 0; i < chartData.length; i++) {
-            data = chartData[i].textContent.split(',');
-            chart.data.push({ category: data[0], value: data[1] });
-            dataSum += Number(data[1]);
-        }
-
-        // データが無いときは描画しない
-        if (dataSum == 0) {
-            return;
-        }
-
-        chart.radius = am4core.percent(60);
-        chart.innerRadius = am4core.percent(30);
-
-        // Series設定
-        var pieSeries = chart.series.push(new am4charts.PieSeries());
-        pieSeries.dataFields.value = "value";
-        pieSeries.dataFields.category = "category";
-        pieSeries.slices.template.strokeWidth = 0;
-        pieSeries.labels.template.text = "{category}\n{value.value}円";
-        pieSeries.slices.template.tooltipText = "{category}: {value.value}円 ({value.percent.formatNumber('#.')}%)";
-
-        // アニメーションの開始設定
-        pieSeries.hiddenState.properties.opacity = 1;
-        pieSeries.hiddenState.properties.endAngle = -90;
-        pieSeries.hiddenState.properties.startAngle = -90;
-
-        var label = pieSeries.createChild(am4core.Label);
-        label.text = "支出内訳";
-        label.horizontalCenter = "middle";
-        label.verticalCenter = "middle";
-        label.fontSize = "1.7vw";
-
-        // スマホのとき
-        if ($('#is_pc').css("visibility") == 'hidden') {
-            label.fontSize = "7vw";
-        }
+    const data = Array.from(document.querySelectorAll("#chart_data li"), item => {
+        const text = item.textContent;
+        const separator = text.lastIndexOf(",");
+        return { category: text.slice(0, separator), value: Number(text.slice(separator + 1)) };
     });
+    if (data.reduce((sum, item) => sum + item.value, 0) === 0) return;
+
+    const root = am5.Root.new("chart_container");
+    expenseRoot = root;
+    root.setThemes([am5themes_Animated.new(root), am5themes_Kelly.new(root)]);
+    const chart = root.container.children.push(am5percent.PieChart.new(root, {
+        radius: am5.percent(60),
+        innerRadius: am5.percent(50),
+    }));
+    const series = chart.series.push(am5percent.PieSeries.new(root, {
+        categoryField: "category",
+        valueField: "value",
+    }));
+    series.slices.template.setAll({
+        strokeWidth: 0,
+        tooltipText: "{category}: {value}円 ({valuePercentTotal.formatNumber('0')}%)",
+    });
+    series.labels.template.set("text", "{category}\n{value}円");
+    const title = series.children.push(am5.Label.new(root, {
+        text: "支出内訳",
+        centerX: am5.p50,
+        centerY: am5.p50,
+    }));
+    chart.events.on("boundschanged", () => {
+        title.set("fontSize", chart.width() * 0.06);
+    });
+    series.data.setAll(data);
+    series.appear();
 }

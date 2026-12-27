@@ -195,6 +195,9 @@ class Index(PlaywrightBase):
             '交通費,0'
         ]
         expect(chart_data).to_have_text(expected_chart_data)
+        expect(self.page.locator('#chart_container canvas').first).to_be_visible()
+        self.page.evaluate('drawChartContainer()')
+        self.assertEqual(self.page.evaluate('am5.registry.rootElements.length'), 1)
 
         summary_rows = self.page.locator('#tbl-parameters tr')
         expected_summary = [

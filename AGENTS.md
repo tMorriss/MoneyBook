@@ -49,7 +49,7 @@
 ### フロントエンド
 
 - **HTML/CSS/JavaScript**: 基本的なWeb技術
-- **AmCharts4**: チャートライブラリ（統計グラフ表示）
+- **amCharts 5（共通の軸・系列設定は `moneybook/static/charts.js`）**: チャートライブラリ（統計グラフ表示）
 - **django-mathfilters**: Djangoテンプレートの数学フィルター
 
 ### 開発・テスト

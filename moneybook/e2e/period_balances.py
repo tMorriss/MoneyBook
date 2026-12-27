@@ -6,6 +6,18 @@ from playwright.sync_api import expect
 
 
 class PeriodBalances(PlaywrightBase):
+    def test_statistics_charts(self):
+        """年間統計の各グラフに12か月分のデータが渡されることを確認"""
+        self._login()
+        self._location(self.live_server_url + reverse('moneybook:statistics_month', kwargs={'year': 2000}))
+        for chart_id, count in [('barplot_inout', 5), ('lineplot_infra', 4), ('barplot_inout_all', 2), ('lineplot_monthly_balance', 1)]:
+            expect(self.page.locator(f'#{chart_id} canvas').first).to_be_visible()
+            lengths = self.page.evaluate(
+                """id => am5.registry.rootElements.find(root => root.dom.id === id)
+                    .container.children.getIndex(0).series.values.map(series => series.data.length)""", chart_id
+            )
+            self.assertEqual(lengths, [12] * count)
+
     def test_period_balances_display(self):
         """期間残高画面の初期表示、デフォルト期間の検証"""
         self._login()
@@ -14,6 +26,8 @@ class PeriodBalances(PlaywrightBase):
         # 初期表示の確認
         self._location(self.live_server_url + reverse('moneybook:period_balances'))
         self._assert_common()
+
+        expect(self.page.locator('#lineplot_monthly_balance canvas').first).to_be_visible()
 
         # フォームの存在確認
         expect(self.page.locator('#start_year')).to_be_visible()
